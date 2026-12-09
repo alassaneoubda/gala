@@ -297,6 +297,21 @@ html.js [data-reveal] {
   animation: pulse-dot 1.4s ease-in-out infinite;
 }
 
+/* Printing a freshly generated batch of voter codes: only the codes go on paper. */
+@media print {
+  body:has(#codes-imprimables) * {
+    visibility: hidden;
+  }
+  #codes-imprimables,
+  #codes-imprimables * {
+    visibility: visible;
+  }
+  #codes-imprimables {
+    position: absolute;
+    inset: 0 0 auto 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

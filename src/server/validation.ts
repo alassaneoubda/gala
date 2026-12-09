@@ -78,6 +78,22 @@ export const generateCodesSchema = z.object({
     .regex(/^[\p{L}\p{N} _-]+$/u, "Lettres, chiffres, espaces, tirets uniquement."),
 });
 
+export const RESET_CONFIRMATION = "RÉINITIALISER";
+
+export const resetVotesSchema = z.object({
+  confirmation: z
+    .string()
+    .trim()
+    // Accents are optional: not every keyboard types É easily.
+    .refine((v) => v.normalize("NFD").replace(/\p{Diacritic}/gu, "").toUpperCase() === "REINITIALISER", { message: `Tape exactement ${RESET_CONFIRMATION} pour confirmer.` }),
+  password: z.string().min(1, "Saisis ton mot de passe.").max(200),
+});
+
+export const deleteReviewSchema = z.object({
+  id: z.uuid(),
+  reason: z.string().trim().max(200, "200 caractères maximum.").optional().default(""),
+});
+
 export const uuidSchema = z.uuid();
 
 export function firstError(error: z.ZodError): string {

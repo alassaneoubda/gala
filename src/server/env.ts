@@ -37,6 +37,16 @@ export function whatsappConfig() {
   };
 }
 
+/** Booleans only, safe to show in the admin: which integrations are wired up. */
+export function integrationStatus() {
+  const wa = whatsappConfig();
+  const ts = turnstileConfig();
+  return {
+    whatsappApi: Boolean(wa.accessToken && wa.phoneNumberId && wa.appSecret && wa.verifyToken),
+    turnstile: Boolean(ts.siteKey && ts.secretKey),
+  };
+}
+
 export function adminBootstrap() {
   return {
     username: optional("ADMIN_USERNAME") ?? "admin",

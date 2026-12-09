@@ -2,6 +2,8 @@ import "server-only";
 import { cache } from "react";
 import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { prisma } from "@/server/db/prisma";
 import { adminBootstrap, isProduction } from "@/server/env";
 import { randomToken, sha256 } from "@/server/security/crypto";
@@ -77,6 +79,8 @@ async function createSession(adminId: string): Promise<void> {
 export const getAdmin = cache(async (): Promise<AdminIdentity | null> => {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token || token.length > 100) return null;
+  // Expiry is compared with the current time: always a request-time computation.
+  await connection();
 
   const session = await prisma.adminSession.findUnique({
     where: { tokenHash: sha256(token) },
@@ -103,6 +107,13 @@ export async function requireAdmin(): Promise<AdminIdentity> {
   return admin;
 }
 
+/** For admin pages: sends visitors without a valid session to the login page. */
+export async function requireAdminPage(): Promise<AdminIdentity> {
+  const admin = await getAdmin();
+  if (!admin) redirect("/admin/login");
+  return admin;
+}
+
 export async function logout(): Promise<void> {
   const admin = await getAdmin();
   const store = await cookies();
@@ -110,6 +121,15 @@ export async function logout(): Promise<void> {
   if (token) await prisma.adminSession.deleteMany({ where: { tokenHash: sha256(token) } });
   store.delete(COOKIE);
   if (admin) await audit(admin.id, "admin.logout");
+}
+
+/** Re-authentication before an irreversible action (vote reset). */
+export async function verifyAdminPassword(admin: AdminIdentity, password: string): Promise<LoginResult> {
+  const limited = await rateLimit(`reauth:${admin.id}`, 5, 15 * 60);
+  if (!limited.ok) return { ok: false, error: retryMessage(limited.retryAfterSeconds) };
+  const user = await prisma.adminUser.findUniqueOrThrow({ where: { id: admin.id }, select: { passwordHash: true } });
+  if (!(await bcrypt.compare(password, user.passwordHash))) return { ok: false, error: "Mot de passe incorrect." };
+  return { ok: true };
 }
 
 export async function changePassword(
