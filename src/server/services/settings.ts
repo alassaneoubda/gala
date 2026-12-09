@@ -32,13 +32,14 @@ export type PublicSettings = Pick<
 >;
 
 /**
- * Cached for display only. The cache lives per server instance, so it is kept short
- * and every write path re-checks with getSettings().
+ * Cached for display only: admin saves expire it at once (updateTag), otherwise it refreshes
+ * every minute. Every write path re-checks with getSettings(), so a stale display never lets
+ * a vote through. `stale` must stay ≥ 5 min or the data drops out of the App Shell.
  */
 export async function getPublicSettings(): Promise<PublicSettings> {
   "use cache";
   cacheTag(SETTINGS_TAG);
-  cacheLife({ stale: 30, revalidate: 30, expire: 300 });
+  cacheLife("minutes");
   const s = await getSettings();
   return {
     eventTitle: s.eventTitle,

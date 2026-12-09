@@ -1,42 +1,45 @@
 import type { Metadata, Viewport } from "next";
-import { Bodoni_Moda, Manrope } from "next/font/google";
-import { SiteHeader } from "@/components/site-header";
-import { WhatsAppBar } from "@/components/whatsapp-bar";
+import { Playfair_Display, Poppins, Quicksand } from "next/font/google";
+import { RevealRoot } from "@/components/ui/reveal-root";
 import "./globals.css";
 
-const bodoni = Bodoni_Moda({
-  variable: "--font-bodoni",
+const playfair = Playfair_Display({
+  variable: "--font-playfair",
   subsets: ["latin"],
-  weight: ["600", "800"],
+  weight: ["400", "700"],
 });
 
-const manrope = Manrope({
-  variable: "--font-manrope",
+const poppins = Poppins({
+  variable: "--font-poppins",
   subsets: ["latin"],
-  weight: ["500", "700", "800"],
+  weight: ["300", "400", "600", "700"],
+});
+
+const quicksand = Quicksand({
+  variable: "--font-quicksand",
+  subsets: ["latin"],
+  weight: ["500"],
 });
 
 export const metadata: Metadata = {
-  title: "Gala des Adolescents",
+  title: { default: "Gala des Adolescents", template: "%s · Gala des Adolescents" },
   description:
-    "Adolescent, Visionnaire et Responsable — 24-25 décembre, Salle Royale de Grand-Bassam. Vote pour le défilé et donne ton avis.",
+    "Adolescent, Visionnaire et Responsable. 24 – 25 décembre, 20h – 06h, Salle Royale de Grand-Bassam. Vote pour le défilé, donne ton avis, retrouve les photos sur WhatsApp.",
 };
 
 export const viewport: Viewport = {
   themeColor: "#6F4E37",
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="fr" className={`${bodoni.variable} ${manrope.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col bg-ivory text-mocha">
-        <SiteHeader />
-        <main className="mx-auto flex w-full max-w-xl flex-1 flex-col px-5 pb-36 pt-8">
-          {children}
-        </main>
-        <WhatsAppBar />
+    <html lang="fr" className={`${playfair.variable} ${poppins.variable} ${quicksand.variable} antialiased`}>
+      <body className="min-h-svh">
+        <RevealRoot />
+        {children}
       </body>
     </html>
   );

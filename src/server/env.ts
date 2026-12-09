@@ -44,6 +44,14 @@ export function adminBootstrap() {
   };
 }
 
+/** Public base URL, used in WhatsApp replies. Falls back to Vercel's production URL. */
+export function siteUrl(): string {
+  const explicit = optional("SITE_URL");
+  if (explicit) return explicit.replace(/\/$/, "");
+  const vercel = optional("VERCEL_PROJECT_PRODUCTION_URL");
+  return vercel ? `https://${vercel}` : "http://localhost:3000";
+}
+
 /** Initial value only: once saved from the admin, the database value wins. */
 export function defaultWhatsappChannelUrl(): string {
   return optional("WHATSAPP_CHANNEL_URL") ?? "";

@@ -34,6 +34,9 @@ yarn-error.log*
 .env*
 !.env.example
 
+# raw photo downloads (re-fetched by scripts/optimize-images.mjs)
+/scripts/source/
+
 # prisma client (generated at install)
 /src/generated/
 
