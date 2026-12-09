@@ -7,6 +7,7 @@ import { ensureVisitorToken } from "@/server/security/visitor";
 import { codeVoteSchema, firstError, whatsappVoteSchema } from "@/server/validation";
 import { createWhatsappIntent, VOTE_ERROR_MESSAGES, voteWithCode } from "@/server/services/votes";
 import { sha256 } from "@/server/security/crypto";
+import { withServerErrors } from "@/server/action-errors";
 
 export type StartWhatsappResult =
   | { ok: true; intentId: string; participant: number; message: string; waLink: string; expiresAt: string }
@@ -30,7 +31,7 @@ async function guard(scope: string, turnstile: string, perVisitor: number): Prom
   return { ok: true, token };
 }
 
-export async function startWhatsappVote(input: { participant: string; turnstile: string }): Promise<StartWhatsappResult> {
+async function startWhatsappVoteUnsafe(input: { participant: string; turnstile: string }): Promise<StartWhatsappResult> {
   const parsed = whatsappVoteSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: firstError(parsed.error), field: "participant" };
 
@@ -51,7 +52,7 @@ export async function startWhatsappVote(input: { participant: string; turnstile:
   };
 }
 
-export async function voteByCode(input: { participant: string; code: string; turnstile: string }): Promise<CodeVoteResult> {
+async function voteByCodeUnsafe(input: { participant: string; code: string; turnstile: string }): Promise<CodeVoteResult> {
   const parsed = codeVoteSchema.safeParse(input);
   if (!parsed.success) {
     const field = parsed.error.issues[0]?.path[0] === "code" ? "code" : "participant";
@@ -67,4 +68,12 @@ export async function voteByCode(input: { participant: string; code: string; tur
     return { ok: false, error: VOTE_ERROR_MESSAGES[result.error], field };
   }
   return { ok: true, participant: result.participant };
+}
+
+export async function startWhatsappVote(input: { participant: string; turnstile: string }): Promise<StartWhatsappResult> {
+  return withServerErrors<StartWhatsappResult>(() => startWhatsappVoteUnsafe(input), (error) => ({ ok: false, error }));
+}
+
+export async function voteByCode(input: { participant: string; code: string; turnstile: string }): Promise<CodeVoteResult> {
+  return withServerErrors<CodeVoteResult>(() => voteByCodeUnsafe(input), (error) => ({ ok: false, error }));
 }

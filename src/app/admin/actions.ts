@@ -11,6 +11,7 @@ import {
   verifyAdminPassword,
   type AdminIdentity,
 } from "@/server/services/admin-auth";
+import { withServerErrors } from "@/server/action-errors";
 import { audit } from "@/server/services/audit";
 import { restoreReview, softDeleteReview } from "@/server/services/reviews";
 import { diffSettings, saveSettings, SETTINGS_TAG } from "@/server/services/settings";
@@ -32,14 +33,19 @@ const SESSION_EXPIRED = "Ta session a expiré. Reconnecte-toi.";
 
 /** Every admin mutation goes through here: the session is checked server-side, never trusted from the UI. */
 async function asAdmin<T>(run: (admin: AdminIdentity) => Promise<ActionResult<T>>): Promise<ActionResult<T>> {
-  let admin: AdminIdentity;
-  try {
-    admin = await requireAdmin();
-  } catch (error) {
-    if (error instanceof UnauthorizedError) return { ok: false, error: SESSION_EXPIRED };
-    throw error;
-  }
-  return run(admin);
+  return withServerErrors<ActionResult<T>>(
+    async () => {
+      let admin: AdminIdentity;
+      try {
+        admin = await requireAdmin();
+      } catch (error) {
+        if (error instanceof UnauthorizedError) return { ok: false, error: SESSION_EXPIRED };
+        throw error;
+      }
+      return run(admin);
+    },
+    (error) => ({ ok: false, error }),
+  );
 }
 
 // ─── Session ───────────────────────────────────────────────────────────
@@ -47,13 +53,16 @@ async function asAdmin<T>(run: (admin: AdminIdentity) => Promise<ActionResult<T>
 export async function loginAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
   const parsed = loginSchema.safeParse({ username: formData.get("username"), password: formData.get("password") });
   if (!parsed.success) return { ok: false, error: firstError(parsed.error) };
-  const result = await login(parsed.data.username, parsed.data.password);
+  const result = await withServerErrors<ActionResult>(
+    () => login(parsed.data.username, parsed.data.password),
+    (error) => ({ ok: false, error }),
+  );
   if (!result.ok) return result;
   redirect("/admin");
 }
 
 export async function logoutAction(): Promise<void> {
-  await logout();
+  await withServerErrors<{ ok: boolean }>(async () => (await logout(), { ok: true }), () => ({ ok: false }));
   redirect("/admin/login");
 }
 
