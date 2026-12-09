@@ -1,69 +1,58 @@
-import Image from "next/image";
+import Link from "next/link";
+import { MessageCircleHeart, Vote } from "lucide-react";
+import { Ornament } from "@/components/ornament";
+import { WhatsAppButton } from "@/components/whatsapp-button";
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+    <div className="flex flex-1 flex-col">
+      <section className="flex flex-col items-center pb-10 pt-6 text-center">
+        <h1 className="font-display text-[clamp(2.25rem,9.6vw,3.6rem)] font-extrabold uppercase leading-[0.92] tracking-[-0.01em] text-balance">
+          Gala des
+          <br />
+          Adolescents
+        </h1>
+        <Ornament className="mt-6" />
+        <p className="mt-5 font-display text-xl font-semibold italic leading-snug text-balance sm:text-2xl">
+          Adolescent, Visionnaire et Responsable
+        </p>
+
+        <dl className="mt-8 grid w-full grid-cols-2 overflow-hidden rounded-2xl bg-beige text-left">
+          <div className="border-b border-r border-mocha/15 px-4 py-3">
+            <dt className="text-xs font-bold uppercase tracking-wider text-mocha/75">Dates</dt>
+            <dd className="mt-0.5 text-base font-bold">24–25 décembre</dd>
+          </div>
+          <div className="border-b border-mocha/15 px-4 py-3">
+            <dt className="text-xs font-bold uppercase tracking-wider text-mocha/75">Horaires</dt>
+            <dd className="tabular mt-0.5 text-base font-bold">20h00 – 06h00</dd>
+          </div>
+          <div className="col-span-2 px-4 py-3">
+            <dt className="text-xs font-bold uppercase tracking-wider text-mocha/75">Lieu</dt>
+            <dd className="mt-0.5 text-base font-bold">Salle Royale de Grand-Bassam</dd>
+          </div>
+        </dl>
+      </section>
+
+      <nav aria-label="Actions" className="flex flex-col gap-4">
+        <Link
+          href="/voter"
+          className="btn-salmon flex min-h-24 items-center justify-center gap-3 rounded-2xl px-5 text-xl font-extrabold uppercase tracking-wide"
+        >
+          <Vote className="size-7 shrink-0" strokeWidth={2.25} aria-hidden="true" />
+          Voter pour le défilé
+        </Link>
+        <Link
+          href="/avis"
+          className="flex min-h-20 flex-col items-center justify-center rounded-2xl border-2 border-mocha bg-beige px-5 py-3 text-mocha transition-transform duration-150 ease-out-expo active:scale-[0.99]"
+        >
+          <span className="flex items-center gap-3 text-lg font-extrabold uppercase tracking-wide">
+            <MessageCircleHeart className="size-6 shrink-0" strokeWidth={2.25} aria-hidden="true" />
+            Donner mon avis
+          </span>
+          <span className="text-sm font-semibold text-mocha/80">Anonyme, sans ton nom</span>
+        </Link>
+        <WhatsAppButton />
+      </nav>
     </div>
   );
 }

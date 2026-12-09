@@ -1,26 +1,109 @@
 @import "tailwindcss";
 
+@theme {
+  --color-mocha: #6f4e37;
+  --color-salmon: #fa8072;
+  --color-ivory: #fffff0;
+  --color-beige: #f5f5dc;
+
+  --font-display: var(--font-bodoni);
+  --font-sans: var(--font-manrope);
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--color-ivory);
+  color: var(--color-mocha);
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-feature-settings: "tnum" 0;
+}
+
+::selection {
+  background: var(--color-salmon);
+  color: #fff;
+}
+
+input,
+textarea {
+  caret-color: var(--color-salmon);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-mocha);
+  outline-offset: 3px;
+  border-radius: 0.75rem;
+}
+
+/* White text on salmon is a brand requirement; the mocha shadow keeps it legible. */
+.btn-salmon {
+  background: var(--color-salmon);
+  color: #fff;
+  text-shadow: 0 1px 2px rgb(111 78 55 / 0.55);
+  box-shadow: 0 6px 18px -6px rgb(111 78 55 / 0.45);
+  transition:
+    transform 160ms var(--ease-out-expo),
+    box-shadow 160ms var(--ease-out-expo),
+    filter 160ms var(--ease-out-expo);
+}
+.btn-salmon:hover {
+  filter: brightness(1.04);
+}
+.btn-salmon:active {
+  transform: translateY(1px) scale(0.99);
+  box-shadow: 0 3px 10px -4px rgb(111 78 55 / 0.45);
+}
+.btn-salmon:disabled {
+  filter: saturate(0.6);
+  cursor: progress;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+@keyframes seal-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+  }
+}
+@keyframes draw-check {
+  from {
+    stroke-dashoffset: 40;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.seal-in {
+  animation: seal-in 700ms var(--ease-out-expo) both;
+}
+.draw-check {
+  stroke-dasharray: 40;
+  animation: draw-check 600ms 250ms var(--ease-out-expo) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seal-in,
+  .draw-check {
+    animation: none;
+  }
+  .btn-salmon {
+    transition: none;
+  }
 }

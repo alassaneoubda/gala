@@ -1,36 +1,49 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Gala des Adolescents
 
-## Getting Started
+Site de vote et d'avis du Gala des Adolescents (Next.js + Neon, déployé sur Vercel).
 
-First, run the development server:
+- `/` accueil · `/voter` vote du défilé · `/avis` avis anonymes · `/admin` classement et modération
+
+## Développement
 
 ```bash
+cp .env.example .env.local   # puis remplir les valeurs
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Variables d'environnement
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Variable | Rôle |
+| --- | --- |
+| `DATABASE_URL` | Chaîne de connexion Neon (pooler) |
+| `ADMIN_PASSWORD` | Mot de passe de `/admin` |
+| `MAX_PARTICIPANTS` | Numéro maximum accepté au vote (défaut 99) |
+| `NEXT_PUBLIC_WHATSAPP_URL` | Lien de la chaîne WhatsApp |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Base de données
 
-## Learn More
+```sql
+CREATE TABLE votes (
+  voter_id uuid PRIMARY KEY,
+  participant smallint NOT NULL CHECK (participant BETWEEN 1 AND 999),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX votes_participant_idx ON votes (participant);
 
-To learn more about Next.js, take a look at the following resources:
+CREATE TABLE reviews (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  content text NOT NULL CHECK (char_length(content) BETWEEN 1 AND 500),
+  author_id uuid NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX reviews_created_at_idx ON reviews (created_at DESC);
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Test de charge
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+node --env-file=.env.local scripts/load-test.mjs 200
+```
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Insère 200 votes simultanés puis les supprime.
