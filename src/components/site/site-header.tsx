@@ -68,7 +68,13 @@ export function SiteHeader({ title, whatsappUrl }: { title: string; whatsappUrl:
       }`}
     >
       <div className="mx-auto flex h-full max-w-[1300px] items-center justify-between gap-6 px-5 sm:px-8">
-        <Link href="/" className="font-display text-[1.15rem] font-bold leading-none sm:text-[1.3rem]" aria-label={`${title}, accueil`}>
+        <Link
+          href="/"
+          className="flex items-center gap-2.5 font-display text-[1.15rem] font-bold leading-none sm:text-[1.3rem]"
+          aria-label={`${title}, accueil`}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element -- tiny static SVG, no optimisation needed */}
+          <img src="/logo.svg" alt="" width={34} height={34} className="size-8 shrink-0 sm:size-[34px]" />
           {title}
         </Link>
 
