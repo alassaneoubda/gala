@@ -1,0 +1,168 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Vote ────────────────────────────────────────────────────────────────
+
+enum VoteMethod {
+  WHATSAPP
+  CODE
+}
+
+enum VoteMode {
+  WHATSAPP
+  CODE
+  BOTH
+}
+
+enum IntentStatus {
+  PENDING
+  CONFIRMED
+  DUPLICATE
+  EXPIRED
+  REJECTED
+}
+
+/// One row per voter. Uniqueness is enforced by the database, never by the client:
+/// a phone number (HMAC) or a code can only appear once.
+model Vote {
+  id          String     @id @default(uuid()) @db.Uuid
+  participant Int        @db.SmallInt
+  method      VoteMethod
+  phoneHash   String?    @unique @db.VarChar(64)
+  voterCodeId String?    @unique @db.Uuid
+  intentId    String?    @unique @db.Uuid
+  createdAt   DateTime   @default(now()) @db.Timestamptz(3)
+
+  voterCode VoterCode?  @relation(fields: [voterCodeId], references: [id], onDelete: SetNull)
+  intent    VoteIntent? @relation(fields: [intentId], references: [id], onDelete: SetNull)
+
+  @@index([participant])
+}
+
+/// A pending WhatsApp vote: the browser receives a short reference, the voter sends it
+/// by WhatsApp, and the webhook confirms it with the sender's number.
+model VoteIntent {
+  id              String       @id @default(uuid()) @db.Uuid
+  reference       String       @unique @db.VarChar(12)
+  participant     Int          @db.SmallInt
+  clientTokenHash String       @db.VarChar(64)
+  status          IntentStatus @default(PENDING)
+  phoneHash       String?      @db.VarChar(64)
+  waMessageId     String?      @unique @db.VarChar(100)
+  createdAt       DateTime     @default(now()) @db.Timestamptz(3)
+  expiresAt       DateTime     @db.Timestamptz(3)
+  resolvedAt      DateTime?    @db.Timestamptz(3)
+
+  vote Vote?
+
+  @@index([clientTokenHash])
+  @@index([status, expiresAt])
+}
+
+/// Individual fallback codes, stored as HMAC only. The clear code is shown once at generation.
+model VoterCode {
+  id        String    @id @default(uuid()) @db.Uuid
+  codeHash  String    @unique @db.VarChar(64)
+  batch     String    @db.VarChar(40)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  usedAt    DateTime? @db.Timestamptz(3)
+  revokedAt DateTime? @db.Timestamptz(3)
+
+  vote Vote?
+
+  @@index([batch])
+}
+
+// ─── Avis ────────────────────────────────────────────────────────────────
+
+/// Anonymous review. Deletion is soft so the admin keeps a history.
+model Review {
+  id           String    @id @default(uuid()) @db.Uuid
+  content      String    @db.VarChar(500)
+  authorHash   String    @db.VarChar(64)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  deletedAt    DateTime? @db.Timestamptz(3)
+  deletedById  String?   @db.Uuid
+  deleteReason String?   @db.VarChar(200)
+
+  deletedBy AdminUser? @relation(fields: [deletedById], references: [id], onDelete: SetNull)
+
+  @@index([deletedAt, createdAt(sort: Desc)])
+  @@index([authorHash, createdAt(sort: Desc)])
+}
+
+// ─── Administration ─────────────────────────────────────────────────────
+
+model AdminUser {
+  id                String    @id @default(uuid()) @db.Uuid
+  username          String    @unique @db.VarChar(40)
+  passwordHash      String    @db.VarChar(100)
+  passwordChangedAt DateTime  @default(now()) @db.Timestamptz(3)
+  createdAt         DateTime  @default(now()) @db.Timestamptz(3)
+  lastLoginAt       DateTime? @db.Timestamptz(3)
+
+  sessions       AdminSession[]
+  auditLogs      AuditLog[]
+  deletedReviews Review[]
+}
+
+/// The cookie holds a random token; only its SHA-256 is stored.
+model AdminSession {
+  id         String   @id @default(uuid()) @db.Uuid
+  tokenHash  String   @unique @db.VarChar(64)
+  adminId    String   @db.Uuid
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  expiresAt  DateTime @db.Timestamptz(3)
+  lastSeenAt DateTime @default(now()) @db.Timestamptz(3)
+  userAgent  String?  @db.VarChar(200)
+
+  admin AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId])
+  @@index([expiresAt])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  adminId   String?  @db.Uuid
+  action    String   @db.VarChar(60)
+  details   Json?
+  ipHash    String?  @db.VarChar(64)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  admin AdminUser? @relation(fields: [adminId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt(sort: Desc)])
+}
+
+/// Single-row table (id = 1) holding everything the admin can change without redeploying.
+model EventSettings {
+  id                 Int      @id @default(1) @db.SmallInt
+  eventTitle         String   @default("Gala des Adolescents") @db.VarChar(80)
+  theme              String   @default("Adolescent, Visionnaire et Responsable") @db.VarChar(120)
+  dates              String   @default("24 – 25 décembre") @db.VarChar(80)
+  hours              String   @default("20h – 06h") @db.VarChar(80)
+  venue              String   @default("Salle Royale de Grand-Bassam") @db.VarChar(120)
+  whatsappChannelUrl String   @default("") @db.VarChar(300)
+  galaWhatsappNumber String   @default("") @db.VarChar(20)
+  maxParticipants    Int      @default(30) @db.SmallInt
+  voteOpen           Boolean  @default(false)
+  voteMode           VoteMode @default(WHATSAPP)
+  reviewsOpen        Boolean  @default(true)
+  updatedAt          DateTime @updatedAt @db.Timestamptz(3)
+}
+
+/// Fixed-window counters shared by every serverless instance.
+model RateLimit {
+  key     String   @id @db.VarChar(120)
+  count   Int
+  resetAt DateTime @db.Timestamptz(3)
+
+  @@index([resetAt])
+}
